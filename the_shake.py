@@ -1,33 +1,32 @@
-"""Module for the Snake game implementation."""
-import pygame
 from random import randint
+import pygame
 from typing import Optional, Tuple, List
 
 # Инициализация PyGame:
 pygame.init()
 
-# Константы для размеров экрана и сетки:
+# Константы для размеров поля и сетки:
 SCREEN_WIDTH, SCREEN_HEIGHT = 640, 480
 GRID_SIZE = 20
 GRID_WIDTH = SCREEN_WIDTH // GRID_SIZE
 GRID_HEIGHT = SCREEN_HEIGHT // GRID_SIZE
 
-# Направления движения змейки:
+# Направления движения:
 UP = (0, -1)
 DOWN = (0, 1)
 LEFT = (-1, 0)
 RIGHT = (1, 0)
 
-# Цвет фона экрана - черный:
+# Цвет фона - черный:
 BOARD_BACKGROUND_COLOR = (0, 0, 0)
 
-# Цвет границы ячеек:
+# Цвет границы ячейки
 BORDER_COLOR = (93, 216, 228)
 
-# Цвет яблока:
+# Цвет яблока
 APPLE_COLOR = (255, 0, 0)
 
-# Цвет змейки:
+# Цвет змейки
 SNAKE_COLOR = (0, 255, 0)
 
 # Скорость движения змейки:
@@ -36,84 +35,57 @@ SPEED = 20
 # Настройка игрового окна:
 screen = pygame.display.set_mode((SCREEN_WIDTH, SCREEN_HEIGHT), 0, 32)
 
-# Заголовок окна:
+# Заголовок окна игрового поля:
 pygame.display.set_caption('Змейка')
 
-# Создание объекта для отслеживания времени:
+# Настройка времени:
 clock = pygame.time.Clock()
 
 
 class GameObject:
-    """Базовый класс для объектов игры."""
+    """Базовый класс для игровых объектов."""
 
     def __init__(self, position: Optional[Tuple[int, int]] = None,
                  body_color: Optional[Tuple[int, int, int]] = None) -> None:
-        """
-        Инициализация базового объекта на игровом поле.
-
-        Параметры:
-        position — позиция объекта на поле.
-        Если не задано, используется центральная позиция.
-        body_color — цвет объекта. Если не задано, используется белый.
-        """
+        """Инициализация объекта на игровом поле."""
         self.position = position or (SCREEN_WIDTH // 2, SCREEN_HEIGHT // 2)
         self.body_color = body_color or (255, 255, 255)
 
     def draw(self, surface: pygame.Surface) -> None:
-        """
-        Абстрактный метод для отрисовки объекта на экране.
-
-        Этот метод должен быть переопределен в дочерних классах.
-        """
+        """Абстрактный метод для отрисовки объекта на экране."""
         pass
 
     def draw_cell(self, surface: pygame.Surface, position: Tuple[int, int],
                   color: Optional[Tuple[int, int, int]] = None) -> None:
-        """
-        Отрисовывает одну ячейку на экране с заданной позицией и цветом.
-
-        Параметры:
-        surface — поверхность, на которой рисуется объект.
-        position — позиция ячейки на экране.
-        color — цвет ячейки. Если не задано, используется цвет объекта.
-        """
+        """Отрисовывает ячейку на экране."""
         rect = pygame.Rect(position, (GRID_SIZE, GRID_SIZE))
         pygame.draw.rect(surface, color or self.body_color, rect)
         pygame.draw.rect(surface, BORDER_COLOR, rect, 1)
 
 
 class Apple(GameObject):
-    """Представляет яблоко на игровом поле, наследуется от GameObject."""
+    """Класс для яблока."""
 
     def __init__(self) -> None:
-        """Инициализация яблока."""
+        """Инициализирует яблоко на игровом поле."""
         super().__init__(None, APPLE_COLOR)
         self.randomize_position()
 
     def randomize_position(self) -> None:
-        """
-        Устанавливает случайную позицию для яблока на поле.
-
-        Позиция выбирается так, чтобы яблоко не выходило за пределы экрана.
-        """
+        """Устанавливает случайное положение яблока на игровом поле."""
         self.position = (randint(0, GRID_WIDTH - 1) * GRID_SIZE,
                          randint(0, GRID_HEIGHT - 1) * GRID_SIZE)
 
     def draw(self, surface: pygame.Surface) -> None:
-        """
-        Отрисовывает яблоко на экране.
-
-        Параметры:
-        surface — поверхность, на которой рисуется яблоко.
-        """
+        """Отрисовывает яблоко на игровой поверхности."""
         self.draw_cell(surface, self.position)
 
 
 class Snake(GameObject):
-    """Представляет змейку на игровом поле, наследуется от GameObject."""
+    """Класс для змейки."""
 
     def __init__(self) -> None:
-        """Инициализация змейки на поле."""
+        """Инициализирует начальное состояние змейки."""
         super().__init__((GRID_WIDTH // 2 * GRID_SIZE,
                           GRID_HEIGHT // 2 * GRID_SIZE), SNAKE_COLOR)
         self.length: int = 1
@@ -122,17 +94,15 @@ class Snake(GameObject):
         self.next_direction: Optional[Tuple[int, int]] = None
 
     def update_direction(self, new_direction: Tuple[int, int]) -> None:
-        """
-        Обновляет направление движения змейки.
-
-        Параметры:
-        new_direction — новое направление движения змейки.
-        """
+        """Обновляет направление движения змейки."""
         if new_direction != (self.direction[0] * -1, self.direction[1] * -1):
             self.next_direction = new_direction
 
     def move(self) -> None:
-        """Обновляет позицию змейки."""
+        """
+        Обновляет позицию змейки: добавляет новую голову
+        и удаляет последний сегмент, если длина не увеличилась.
+        """
         if self.next_direction:
             self.direction = self.next_direction
             self.next_direction = None
@@ -142,47 +112,36 @@ class Snake(GameObject):
         new_head = ((cur_head[0] + (x * GRID_SIZE)) % SCREEN_WIDTH,
                     (cur_head[1] + (y * GRID_SIZE)) % SCREEN_HEIGHT)
 
+        # Проверка столкновения с самой собой
+        if new_head in self.positions[1:]:
+            self.reset()
+            return
+
         self.positions.insert(0, new_head)
         if len(self.positions) > self.length:
             self.positions.pop()
 
     def draw(self, surface: pygame.Surface) -> None:
-        """
-        Отрисовывает змейку на экране, стирая след.
-
-        Параметры:
-        surface — поверхность, на которой рисуется змейка.
-        """
-        for position in self.positions[:-1]:
+        """Отрисовывает змейку на экране."""
+        for position in self.positions:
             self.draw_cell(surface, position)
 
-        head_position = self.positions[0]
-        self.draw_cell(surface, head_position, SNAKE_COLOR)
-
     def get_head_position(self) -> Tuple[int, int]:
-        """
-        Возвращает позицию головы змейки.
-
-        Возвращает:
-        Позиция головы змейки.
-        """
+        """Возвращает позицию головы змейки."""
         return self.positions[0]
 
     def reset(self) -> None:
         """Сбрасывает змейку в начальное состояние."""
         self.length = 1
+        self.position = (GRID_WIDTH // 2 * GRID_SIZE,
+                         GRID_HEIGHT // 2 * GRID_SIZE)
         self.positions = [self.position]
         self.direction = RIGHT
         self.next_direction = None
 
 
 def handle_keys(snake: Snake) -> None:
-    """
-    Обрабатывает нажатия клавиш для изменения направления движения змейки.
-
-    Параметры:
-    snake — объект змейки, чье направление будет изменено.
-    """
+    """Обрабатывает нажатия клавиш для управления змейкой."""
     for event in pygame.event.get():
         if event.type == pygame.QUIT:
             pygame.quit()
@@ -200,36 +159,23 @@ def handle_keys(snake: Snake) -> None:
 
 def main() -> None:
     """Основной игровой цикл."""
-    # Создание объектов змейки и яблока
     snake = Snake()
     apple = Apple()
 
     while True:
-        # Ограничение кадров в секунду (по скорости)
         clock.tick(SPEED)
 
-        # Обработка событий клавиш
         handle_keys(snake)
-
-        # Двигаем змейку
         snake.move()
 
-        # Проверка на съедание яблока
         if snake.get_head_position() == apple.position:
             snake.length += 1
             apple.randomize_position()
 
-        # Проверка на столкновение змейки с собой
-        if (len(snake.positions) > 2 and
-                snake.get_head_position() in snake.positions[2:]):
-            snake.reset()
-
-        # Отрисовываем элементы на экране
         screen.fill(BOARD_BACKGROUND_COLOR)
         snake.draw(screen)
         apple.draw(screen)
 
-        # Обновляем экран
         pygame.display.update()
 
 
